@@ -184,3 +184,30 @@ export async function adminSetUser(userId: string, role: string, isAdmin: boolea
   profiles[idx] = { ...profiles[idx], role, is_admin: isAdmin ?? profiles[idx].is_admin };
   localWrite('profiles', profiles);
 }
+
+/** Upload de documento para o bucket privado `documents` (retorna o caminho interno). */
+export async function uploadDocument(path: string, file: File): Promise<string> {
+  if (SUPABASE_CONFIGURED && supabase) {
+    const { error } = await supabase.storage.from('documents').upload(path, file, { upsert: true });
+    if (error) throw new Error(error.message);
+    return path;
+  }
+  return new Promise((resolve, reject) => {
+    const r = new FileReader();
+    r.onload = () => resolve(String(r.result));
+    r.onerror = () => reject(new Error('falha ao ler arquivo'));
+    r.readAsDataURL(file);
+  });
+}
+
+/** Resolve a URL de um documento: link externo direto, dataURL local ou URL assinada (bucket privado). */
+export async function resolveDocumentUrl(url: string | null | undefined): Promise<string | null> {
+  if (!url) return null;
+  if (url.startsWith('http') || url.startsWith('data:')) return url;
+  if (SUPABASE_CONFIGURED && supabase) {
+    const { data, error } = await supabase.storage.from('documents').createSignedUrl(url, 3600);
+    if (error) return null;
+    return data.signedUrl;
+  }
+  return null;
+}

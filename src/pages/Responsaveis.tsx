@@ -1,9 +1,9 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../lib/auth';
-import { dbInsert, dbList, dbRemove, dbUpdate, notify, audit } from '../lib/db';
+import { audit, dbInsert, dbList, dbRemove, dbUpdate, notify, resolveDocumentUrl } from '../lib/db';
 import { Button, Card, EmptyState, ErrorState, Field, Input, Loading, Modal, PageHeader, Pill, Select, Toast, useToast, useAsync, fmtDate } from '../components/ui';
-import type { Appointment, Attendance, GuardianLink, Profile, TrainingSession } from '../lib/types';
+import type { Appointment, Attendance, DocumentRow, GuardianLink, Profile, TrainingSession } from '../lib/types';
 
 export function Responsaveis() {
   const { user } = useAuth();
@@ -20,12 +20,13 @@ export function Responsaveis() {
       dbList<Profile>('profiles'),
     ]);
     const athleteIds = isGuardian ? links.map((l) => l.athlete_user_id) : [];
-    const [appointments, sessions, attendance] = await Promise.all([
+    const [appointments, sessions, attendance, docs] = await Promise.all([
       dbList<Appointment>('appointments', { order: 'event_date', ascending: false }),
       dbList<TrainingSession>('training_sessions', { order: 'scheduled_at', ascending: false }),
       dbList<Attendance>('attendance'),
+      dbList<DocumentRow>('documents', { order: 'created_at', ascending: false }),
     ]);
-    return { isGuardian, links, profiles, appointments, sessions, attendance, athleteIds };
+    return { isGuardian, links, profiles, appointments, sessions, attendance, docs, athleteIds };
   }, [user?.id]);
 
   if (state.loading) return <Loading />;
@@ -129,6 +130,25 @@ export function Responsaveis() {
             )}
           </div>
         </>
+      )}
+
+      <p className="label text-muted mt-6 mb-2">Documentos visíveis para você</p>
+      <p className="text-xs text-muted mb-2">O banco aplica as permissões: só aparecem documentos seus ou de academias às quais você pertence. Nada é exposto sem autorização.</p>
+      {d.docs.length === 0 ? <Card className="p-4 text-sm text-muted">Nenhum documento disponível no momento.</Card> : (
+        <ul className="space-y-2">
+          {d.docs.map((doc) => (
+            <li key={doc.id} className="flex items-center gap-3 text-sm border-b border-line py-2">
+              <span className="flex-1 font-semibold">{doc.name}</span>
+              <span className="text-muted text-xs">{fmtDate(doc.created_at)}</span>
+              <button
+                onClick={async () => {
+                  const u = await resolveDocumentUrl(doc.url);
+                  if (u) window.open(u, '_blank', 'noopener'); else show('Não foi possível abrir.', 'error');
+                }}
+                className="text-accent2 font-bold text-xs">Abrir</button>
+            </li>
+          ))}
+        </ul>
       )}
 
       <Modal open={open} onClose={() => setOpen(false)} title="Solicitar vínculo de responsável">

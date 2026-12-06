@@ -1,9 +1,9 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../lib/auth';
-import { dbInsert, dbList, dbRemove, dbUpdate, notify, uploadImage } from '../lib/db';
+import { dbInsert, dbList, dbRemove, dbUpdate, notify, resolveDocumentUrl, uploadDocument, uploadImage } from '../lib/db';
 import { Avatar, Button, Card, EmptyState, ErrorState, Field, Input, Loading, Modal, PageHeader, Pill, Select, Textarea, Toast, useToast, useAsync } from '../components/ui';
-import type { Academy, AcademyMember, Invitation, Profile, ProfessionalProfile, Team } from '../lib/types';
+import type { Academy, AcademyMember, DocumentRow, Invitation, Profile, ProfessionalProfile, Team } from '../lib/types';
 
 export function Academias() {
   const { user } = useAuth();
@@ -100,15 +100,16 @@ export function AcademiaDetalhe() {
   const id = window.location.pathname.split('/').pop()!;
 
   const state = useAsync(async () => {
-    const [acads, members, teams, invites, profiles] = await Promise.all([
+    const [acads, members, teams, invites, profiles, docs] = await Promise.all([
       dbList<Academy>('academies', { eq: { id } }),
       dbList<AcademyMember>('academy_members', { eq: { academy_id: id } }),
       dbList<Team>('teams', { eq: { academy_id: id } }),
       dbList<Invitation>('invitations', { eq: { academy_id: id }, order: 'created_at', ascending: false }),
       dbList<Profile>('profiles'),
+      dbList<DocumentRow>('documents', { eq: { academy_id: id }, order: 'created_at', ascending: false }),
     ]);
     const map = new Map(profiles.map((p) => [p.id, p]));
-    return { academy: acads[0], members: members.map((m) => ({ ...m, profile: map.get(m.user_id) })), teams, invites };
+    return { academy: acads[0], members: members.map((m) => ({ ...m, profile: map.get(m.user_id) })), teams, invites, docs };
   }, [id]);
 
   if (state.loading) return <Loading />;
@@ -166,6 +167,23 @@ export function AcademiaDetalhe() {
     state.reload();
   };
 
+  const onDoc = async (file: File | undefined) => {
+    if (!file || !user) return;
+    try {
+      const path = `${d.academy.id}/${Date.now()}-${file.name.replace(/[^\w.-]+/g, '_')}`;
+      const stored = await uploadDocument(path, file);
+      await dbInsert('documents', { owner_user_id: user.id, academy_id: d.academy.id, name: file.name, url: stored, type: file.type || null });
+      show('Documento enviado (bucket privado).');
+      state.reload();
+    } catch (err) { show(err instanceof Error ? err.message : 'Erro no upload', 'error'); }
+  };
+
+  const openDoc = async (doc: DocumentRow) => {
+    const u = await resolveDocumentUrl(doc.url);
+    if (u) window.open(u, '_blank', 'noopener');
+    else show('Não foi possível abrir o documento.', 'error');
+  };
+
   return (
     <div>
       <PageHeader title={d.academy.name} subtitle={`${d.academy.city ?? ''} • ${d.academy.address ?? ''}`}
@@ -194,6 +212,27 @@ export function AcademiaDetalhe() {
               <ul className="space-y-2">
                 {d.teams.map((t) => <li key={t.id} className="flex justify-between text-sm"><span className="font-semibold">{t.name}</span><span className="text-muted">{t.category ?? ''}</span></li>)}
               </ul>
+            )}
+          </Card>
+          <Card className="p-5">
+            <h3 className="label-caps text-muted mb-3">Documentos</h3>
+            <p className="text-xs text-muted mb-2">Bucket privado: somente dono e membros da academia conseguem acessar (RLS).</p>
+            {d.docs.length === 0 ? <p className="text-muted text-sm">Nenhum documento.</p> : (
+              <ul className="space-y-2">
+                {d.docs.map((doc) => (
+                  <li key={doc.id} className="flex items-center gap-2 text-sm">
+                    <span className="flex-1 truncate font-semibold" title={doc.name}>{doc.name}</span>
+                    <button onClick={() => openDoc(doc)} className="text-accent2 font-bold text-xs">Abrir</button>
+                    {isOwner && <button onClick={async () => { await dbRemove('documents', doc.id); show('Documento excluído.'); state.reload(); }} className="text-danger font-bold text-xs">Excluir</button>}
+                  </li>
+                ))}
+              </ul>
+            )}
+            {isOwner && (
+              <label className="inline-block mt-3 text-sm font-bold text-accent2 cursor-pointer">
+                Adicionar documento
+                <input type="file" className="hidden" onChange={(e) => onDoc(e.target.files?.[0])} />
+              </label>
             )}
           </Card>
         </div>
