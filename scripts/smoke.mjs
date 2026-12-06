@@ -1,6 +1,7 @@
 /* Smoke test BAIRRO FC — renderiza rotas em jsdom e exercita cadastro/onboarding/login em modo local. */
 import { JSDOM } from 'jsdom';
 import { createServer } from 'vite';
+import { fileURLToPath } from 'node:url';
 
 const PHASE = process.argv[2] ?? 'routes'; // 'routes' | 'flows'
 const BASE = 'http://localhost:5174';
@@ -96,6 +97,14 @@ const server = await createServer({
   logLevel: 'error',
   server: { middlewareMode: true, hmr: false },
   appType: 'custom',
+  // react-router v7: no SSR o condition "node" cai no build CJS (index.js) e os
+  // named exports falham — aponta para o build ESM (.mjs) explicitamente.
+  resolve: {
+    alias: [
+      { find: /^react-router-dom$/, replacement: fileURLToPath(new URL('../node_modules/react-router-dom/dist/index.mjs', import.meta.url)) },
+      { find: /^react-router$/, replacement: fileURLToPath(new URL('../node_modules/react-router/dist/development/index.mjs', import.meta.url)) },
+    ],
+  },
 });
 
 try {
