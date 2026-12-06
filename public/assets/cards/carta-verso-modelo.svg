@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 560">
+<rect width="420" height="560" rx="20" fill="#0B3D2E"/>
+<path d="M0 0 H420 V120 L0 150 Z" fill="#0E2C21"/>
+<g transform="translate(186.48 54.8) scale(0.42)"><path fill="#FFFFFF" d="M14 6 H98 V48 C98 76 82 96 56 109 C30 96 14 76 14 48 Z"/></g><circle cx="220.08" cy="92.6" r="2.73" fill="#E6B04A"/>
+<text x="210.0" y="150" text-anchor="middle" font-family="Archivo, 'Barlow Semi Condensed', 'Arial Narrow', Arial, sans-serif" font-size="12" letter-spacing="4" fill="#B8E36A">BAIRRO FC</text>
+<text x="210.0" y="178" text-anchor="middle" font-family="Archivo, 'Barlow Semi Condensed', 'Arial Narrow', Arial, sans-serif" font-size="22" font-weight="800" fill="#FFFFFF">CARTA DO ATLETA</text>
+<g font-family="Archivo, 'Barlow Semi Condensed', 'Arial Narrow', Arial, sans-serif" font-size="12.5" fill="#C9D6CD">
+  <text x="40" y="230">Atributos refletem avaliações registradas</text>
+  <text x="40" y="252">por treinadores verificados na plataforma.</text>
+  <text x="40" y="290" fill="#FFFFFF" font-weight="700">ZONAS RESERVADAS</text>
+  <rect x="40" y="304" width="340" height="64" rx="10" fill="#0B3325" stroke="#1C5540"/>
+  <text x="56" y="330" fill="#9CA3A0">HISTÓRICO DE PARTIDAS</text>
+  <text x="56" y="350" fill="#9CA3A0">últimos 5 jogos · minutos · notas</text>
+  <rect x="40" y="380" width="340" height="64" rx="10" fill="#0B3325" stroke="#1C5540"/>
+  <text x="56" y="406" fill="#9CA3A0">EVOLUÇÃO DO OVERALL</text>
+  <text x="56" y="426" fill="#9CA3A0">linha de tempo por temporada</text>
+  <rect x="40" y="456" width="340" height="52" rx="10" fill="#0B3325" stroke="#1C5540"/>
+  <text x="56" y="486" fill="#9CA3A0">SELO DE VALIDAÇÃO E ASSINATURAS</text>
+</g>
+</svg>
