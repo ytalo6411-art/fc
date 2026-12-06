@@ -1,8 +1,35 @@
-# BAIRRO FC — Biblioteca de Assets Oficiais
+# BAIRRO FC — Plataforma + Biblioteca de Assets Oficiais
 
-Identidade visual completa da plataforma. **Referência de uso: [`GUIA-DA-MARCA.md`](GUIA-DA-MARCA.md)** — paleta, tipografia, regras e checklist de consistência.
+**BAIRRO FC — JOGUE • EVOLUA • CONQUISTE.** Ecossistema digital de futebol: gestão, desenvolvimento, avaliação e conexão (app web/PWA).
 
-## Estrutura
+Este repositório contém **(a)** a aplicação completa em `src/` e **(b)** a biblioteca de assets oficiais nas pastas `01-…10-`. Identidade visual: **[`GUIA-DA-MARCA.md`](GUIA-DA-MARCA.md)** — paleta, tipografia, regras e checklist de consistência.
+
+## Aplicação
+
+**Stack:** React 18 · TypeScript · Vite · Tailwind CSS 4 · Supabase (Postgres + Auth + Storage + RLS) · PWA · Vercel.
+
+```bash
+npm install
+cp .env.example .env   # preencha VITE_SUPABASE_URL e VITE_SUPABASE_ANON_KEY
+npm run dev            # http://localhost:5173
+npm run build          # typecheck + bundle (code-split por rota)
+```
+
+**Scripts:** `npm run typecheck` · `npm run test:smoke` (rotas públicas/privadas em jsdom) · `npm run test:smoke:flows` (cadastro → onboarding → dashboard → agenda → autoavaliação → prancheta → biblioteca, com persistência verificada).
+
+**Módulos principais (`src/`):**
+
+| Pasta | Conteúdo |
+|---|---|
+| `lib/` | tipos das 33 tabelas, constantes esportivas, cálculo transparente de overall, cliente Supabase, camada de dados com fallback local rotulado, autenticação |
+| `components/` | UI reutilizável (tema escuro/claro), gráficos SVG, shell com navegação por papel, carta de atleta, prancheta tática, configurador de uniforme |
+| `pages/` | Landing/Sobre, auth completa, onboarding, dashboards por papel, atletas, academias, profissionais, treinamentos, estratégia, prancheta, biblioteca, partidas, agenda, avaliações, cartas, emblemas, uniformes, olheiros, responsáveis, relatórios, notificações, administração, configurações |
+
+**Arquitetura de segurança:** RLS em todas as tabelas; administrador inicial via tabela `admin_bootstrap` (sem políticas — ver [`docs/ADMIN.md`](docs/ADMIN.md)); notificações cruzadas via função `security definer`; nenhuma credencial privada no frontend; sem dados fictícios apresentados como reais (modos demonstrativos são rotulados na interface).
+
+**Deploy:** Vercel (build `npm run build`, output `dist`) + checklist de `site_url`/redirects do Supabase em [`docs/ADMIN.md`](docs/ADMIN.md).
+
+## Estrutura de assets
 
 | Pasta | Conteúdo | Formatos |
 |---|---|---|

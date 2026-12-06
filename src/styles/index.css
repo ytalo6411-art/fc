@@ -1,0 +1,73 @@
+@import "tailwindcss";
+
+:root, [data-theme="dark"] {
+  --bg: #151B18;
+  --surface: #202924;
+  --surface2: #2B352F;
+  --line: #333E37;
+  --text: #F4F5EF;
+  --muted: #9CA3A0;
+  --brand: #0B3D2E;
+  --accent: #16A34A;
+  --accent2: #22C55E;
+  --lime: #B8E36A;
+  --amber: #E6B04A;
+  --danger: #DC4545;
+  --field: #1A211D;
+  color-scheme: dark;
+}
+[data-theme="light"] {
+  --bg: #F4F5EF;
+  --surface: #FFFFFF;
+  --surface2: #E6E9E1;
+  --line: #D8DCD3;
+  --text: #151B18;
+  --muted: #5C6660;
+  --brand: #0B3D2E;
+  --accent: #16A34A;
+  --accent2: #22C55E;
+  --lime: #5B8A1E;
+  --amber: #B07E1E;
+  --danger: #DC4545;
+  --field: #FFFFFF;
+  color-scheme: light;
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface2: var(--surface2);
+  --color-line: var(--line);
+  --color-tx: var(--text);
+  --color-muted: var(--muted);
+  --color-brand: var(--brand);
+  --color-accent: var(--accent);
+  --color-accent2: var(--accent2);
+  --color-lime: var(--lime);
+  --color-amber: var(--amber);
+  --color-danger: var(--danger);
+  --color-field: var(--field);
+  --font-sans: "Archivo", "Barlow Semi Condensed", "Arial Narrow", Arial, sans-serif;
+  --font-cond: "Barlow Semi Condensed", "Arial Narrow", Arial, sans-serif;
+}
+
+html, body, #root { min-height: 100%; }
+body { background: var(--bg); color: var(--text); font-family: var(--font-sans); font-size: 15px; -webkit-font-smoothing: antialiased; }
+* { -webkit-tap-highlight-color: transparent; }
+
+.bfc-icon { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+.bfc-icon path[fill="#0B3D2E"], .bfc-icon circle[fill="#0B3D2E"], .bfc-icon rect[fill="#0B3D2E"] { fill: currentColor; }
+
+.label-caps { font-size: 11px; letter-spacing: 1.8px; font-weight: 700; text-transform: uppercase; }
+.num-cond { font-family: var(--font-cond); font-weight: 800; }
+
+input, select, textarea { color-scheme: inherit; }
+input[type="date"], input[type="time"] { min-height: 46px; }
+
+.scroll-thin::-webkit-scrollbar { width: 6px; height: 6px; }
+.scroll-thin::-webkit-scrollbar-thumb { background: var(--line); border-radius: 3px; }
+
+@keyframes fadeUp { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.fade-up { animation: fadeUp .25s ease both; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.spinner { width: 22px; height: 22px; border-radius: 50%; border: 2.5px solid var(--line); border-top-color: var(--accent2); animation: spin .7s linear infinite; }
