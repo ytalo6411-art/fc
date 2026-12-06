@@ -34,7 +34,30 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const loadProfile = useCallback(async (id: string) => {
     try {
       const p = await dbGet<Profile>('profiles', id);
-      setUser(p ?? null);
+      if (p) { setUser(p); return; }
+      // Perfil ausente (ex.: conta criada sem o trigger): recria a partir da
+      // sessão VALIDADA por supabase.auth.getUser() — nunca com dados inventados.
+      if (SUPABASE_CONFIGURED && supabase) {
+        const { data } = await supabase.auth.getUser();
+        const au = data.user;
+        if (au?.id === id && au.email?.trim()) {
+          const meta = (au.user_metadata ?? {}) as Record<string, unknown>;
+          const allowed = ['jogador', 'academia', 'treinador', 'preparador', 'analista', 'olheiro', 'clube', 'responsavel'];
+          const rawRole = typeof meta.role === 'string' ? meta.role : 'jogador';
+          await dbInsert('profiles', {
+            id,
+            email: au.email.trim(),
+            full_name: (typeof meta.full_name === 'string' && meta.full_name.trim()) || au.email.split('@')[0],
+            role: allowed.includes(rawRole) ? rawRole : 'jogador',
+            onboarding_done: false,
+            is_admin: false,
+          }).catch(() => undefined); // corrida: se já existir, segue para a leitura
+          const again = await dbGet<Profile>('profiles', id);
+          setUser(again ?? null);
+          return;
+        }
+      }
+      setUser(null);
     } catch { setUser(null); }
   }, []);
 
@@ -58,9 +81,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const refresh = useCallback(async () => { if (user) await loadProfile(user.id); }, [user, loadProfile]);
 
   const signUp = useCallback(async (email: string, password: string, fullName: string, role: Role) => {
+    const trimmedEmail = email.trim();
+    if (!trimmedEmail) return { needsConfirmation: false, error: 'Informe um e-mail válido para criar a conta.' };
     if (SUPABASE_CONFIGURED && supabase) {
       const { data, error } = await supabase.auth.signUp({
-        email, password,
+        email: trimmedEmail, password,
         options: { data: { full_name: fullName, role }, emailRedirectTo: `${window.location.origin}/confirmar-email` },
       });
       if (error) return { needsConfirmation: false, error: error.message };
@@ -128,6 +153,27 @@ export function useAuth(): AuthCtx {
   return ctx;
 }
 
+/**
+ * Salva/atualiza o perfil SEMPRE a partir da sessão autenticada validada:
+ * - `id` e `email` vêm de `supabase.auth.getUser()` (nunca de input do usuário);
+ * - o e-mail é enviado em toda criação/atualização (evita 23502 no NOT NULL);
+ * - upsert pela PK `id` evita perfis duplicados;
+ * - sem sessão/e-mail → erro tratado e compreensível, sem inserção inválida.
+ */
+export async function upsertProfile(patch: Partial<Profile>): Promise<void> {
+  if (SUPABASE_CONFIGURED && supabase) {
+    const { data, error } = await supabase.auth.getUser();
+    const au = data.user;
+    if (error || !au) throw new Error('Sessão inválida ou expirada. Faça login novamente para salvar o perfil.');
+    const email = au.email?.trim();
+    if (!email) throw new Error('Sua conta não possui um e-mail válido. Corrija o e-mail da conta antes de salvar o perfil.');
+    await dbUpsert('profiles', { ...patch, id: au.id, email });
+    return;
+  }
+  if (!patch.id) throw new Error('Sessão local inválida. Faça login novamente para salvar o perfil.');
+  await dbUpsert('profiles', patch);
+}
+
 export async function ensureProfileExtras(userId: string) {
   const [pp, profs] = await Promise.all([
     dbList('player_profiles', { eq: { user_id: userId } }),
@@ -138,5 +184,5 @@ export async function ensureProfileExtras(userId: string) {
 }
 
 export async function completeOnboarding(userId: string) {
-  await dbUpsert('profiles', { id: userId, onboarding_done: true });
+  await upsertProfile({ id: userId, onboarding_done: true });
 }

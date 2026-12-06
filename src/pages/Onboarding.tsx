@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useAuth, completeOnboarding, ensureProfileExtras } from '../lib/auth';
+import { useAuth, completeOnboarding, ensureProfileExtras, upsertProfile } from '../lib/auth';
 import { dbInsert, dbList, dbUpdate, dbUpsert, uploadImage } from '../lib/db';
 import { CATEGORIES, POSITIONS } from '../lib/data';
 import { Button, Card, Field, Input, Logo, Select, Textarea, Toast, useToast } from '../components/ui';
@@ -46,7 +46,7 @@ export function Onboarding() {
           categories: f.categories ? f.categories.split(',').map((s) => s.trim()).filter(Boolean) : [],
         });
       }
-      await dbUpsert('profiles', { id: user.id, city: f.city || user.city, onboarding_done: true });
+      await upsertProfile({ id: user.id, city: f.city || user.city, onboarding_done: true });
       await completeOnboarding(user.id);
       await refresh();
       navigate('/app');
@@ -60,7 +60,7 @@ export function Onboarding() {
     if (!file || !user) return;
     try {
       const url = await uploadImage('avatars', file, `${user.id}/avatar-${Date.now()}.${file.name.split('.').pop()}`);
-      await dbUpsert('profiles', { id: user.id, avatar_url: url });
+      await upsertProfile({ id: user.id, avatar_url: url });
       await refresh();
       show('Foto atualizada.');
     } catch (err) { show(err instanceof Error ? err.message : 'Erro no upload', 'error'); }

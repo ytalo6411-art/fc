@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { useAuth } from '../lib/auth';
+import { useAuth, upsertProfile } from '../lib/auth';
 import { dbList, dbUpsert, uploadImage } from '../lib/db';
 import { computeOverall, validationLevel } from '../lib/overall';
 import { CATEGORIES, POSITIONS } from '../lib/data';
@@ -53,7 +53,7 @@ export function Perfil() {
     e.preventDefault();
     setSaving(true);
     try {
-      await dbUpsert('profiles', { id: user.id, full_name: form.full_name, city: form.city, state: form.state });
+      await upsertProfile({ id: user.id, full_name: form.full_name, city: form.city, state: form.state });
       await dbUpsert('player_profiles', {
         user_id: user.id, nickname: form.nickname || null, primary_position: form.position || null,
         dominant_foot: form.foot || null, height_cm: form.height ? Number(form.height) : null,
@@ -75,7 +75,7 @@ export function Perfil() {
     if (!file) return;
     try {
       const url = await uploadImage('avatars', file, `${user.id}/avatar-${Date.now()}.${file.name.split('.').pop()}`);
-      await dbUpsert('profiles', { id: user.id, avatar_url: url });
+      await upsertProfile({ id: user.id, avatar_url: url });
       await refresh();
       show('Foto atualizada.');
     } catch (err) { show(err instanceof Error ? err.message : 'Erro no upload', 'error'); }
